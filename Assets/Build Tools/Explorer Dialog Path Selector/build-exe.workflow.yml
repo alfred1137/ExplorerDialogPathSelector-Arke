@@ -1,0 +1,54 @@
+# Copy or move this file to .github/workflows/build-exe.yml in your fork to enable automatic Windows EXE builds on GitHub Actions.
+name: Build ExplorerDialogPathSelector (Arke + AHK v2 EXE)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Scripts/ExplorerDialogPathSelector.ahk'
+      - 'Scripts/apply_arke_patch.py'
+      - 'Lib/ArkeIntegration.ahk'
+      - 'Lib/RemoteTreeView.ahk'
+      - '.github/workflows/build-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply Arke integration patch to ExplorerDialogPathSelector.ahk
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python Scripts/apply_arke_patch.py
+
+      - name: Commit patched ExplorerDialogPathSelector.ahk if changed
+        shell: pwsh
+        run: |
+          $status = git status --porcelain Scripts/ExplorerDialogPathSelector.ahk
+          if ($status) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Scripts/ExplorerDialogPathSelector.ahk
+            git commit -m "feat: integrate Arke file explorer into ExplorerDialogPathSelector.ahk [skip ci]"
+            git push
+          }
+
+      - name: Compile ExplorerDialogPathSelector.exe (Windows x64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\Scripts\build-exe.ps1
+
+      - name: Upload compiled Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExplorerDialogPathSelector-Arke-Windows-x64
+          path: dist/ExplorerDialogPathSelector.exe
+          if-no-files-found: error
