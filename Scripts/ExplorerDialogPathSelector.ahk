@@ -19,6 +19,7 @@ SetWorkingDir(A_ScriptDir)
 ; Set the path to the RemoteTreeView class file as necessary. Here it is up one directory then in the Lib folder. Necessary to navigate legacy folder dialogs.
 ; Can be acquired from: https://github.com/ThioJoe/AHK-RemoteTreeView-V2/blob/main/RemoteTreeView.ahk
 #Include "..\Lib\RemoteTreeView.ahk"
+#Include "..\Lib\ArkeIntegration.ahk"
 
 ; ------------------------------------------ INITIALIZATION ----------------------------------------------------
 
@@ -36,7 +37,7 @@ global g_pathSelector_programName := "Explorer Dialog Path Selector"
 ;    - If you enable the UI Access argument and DON'T sign it, Windows won't run it and will give an error message, therefore not recommended to set the last argument to '1' unless you will self-sign the exe or have a trusted certificate
 ;    - If you do sign it, it will still run even if not in a trusted location, but it just won't work in elevated dialog Windows
 ; Note: Though this may have UI Access argument as 0, for my releases I set it to 1 and sign the exe
-;@Ahk2Exe-UpdateManifest 0, %U_ProgramName%, %U_ProgramVersion%, 1
+;@Ahk2Exe-UpdateManifest 0, %U_ProgramName%, %U_ProgramVersion%, 0
 ;@Ahk2Exe-SetVersion %U_ProgramVersion%
 ;@Ahk2Exe-SetProductName %U_ProgramName%
 ;@Ahk2Exe-SetName %U_ProgramName%
@@ -209,6 +210,8 @@ class ExplorerDialogPathSelector {
         activeTabSuffix := ""            ;  Appears to the right of the active path for each window group
         activeTabPrefix := "► "          ;  Appears to the left of the active path for each window group
         standardEntryPrefix := "    "    ; Indentation for inactive tabs, so they line up
+        ; Enable Arke file explorer integration via Arke's built-in WM_COPYDATA Integration API (v1)
+        enableArkeIntegration := true
         ; Path to dopusrt.exe - can be empty to explicitly disable Directory Opus integration, but it will automatically disable if the file is not found anyway
         dopusRTPath := "C:\Program Files\GPSoftware\Directory Opus\dopusrt.exe"
         favoritePaths := []              ; Array of favorite paths to show at the top of the menu
@@ -1331,6 +1334,35 @@ class ExplorerDialogPathSelector {
             }
         }
 
+        ; Add Arke paths if Arke integration is enabled and any Arke windows are open
+        if (this.g_pth_Settings.enableArkeIntegration) {
+            arkeWindows := ArkeIntegration.GetPaths()
+            if (arkeWindows.Length > 0) {
+                if (hasItems)
+                    InsertMenuItem(CurrentLocations, "", unset, unset, unset, unset) ; Separator
+
+                windowNum := 1
+                for winPaths in arkeWindows {
+                    if (this.g_pth_Settings.groupPathsByWindow) {
+                        InsertMenuItem(CurrentLocations, "Arke Window " windowNum, unset, unset, unset, unset) ; Header
+                    }
+
+                    for pathObj in winPaths {
+                        menuText := pathObj.Path
+                        if (pathObj.IsActive)
+                            menuText := this.g_pth_Settings.activeTabPrefix menuText this.g_pth_Settings.activeTabSuffix
+                        else
+                            menuText := this.g_pth_Settings.standardEntryPrefix menuText
+
+                        InsertMenuItem(CurrentLocations, menuText, pathObj.Path, A_WinDir . "\system32\imageres.dll", "4", pathObj.IsActive) ; Path
+                        hasItems := true
+                    }
+
+                    windowNum++
+                }
+            }
+        }
+
         explorerPaths := this.GetAllExplorerPaths()
 
         ; Group paths by window handle (Hwnd)
@@ -1395,10 +1427,9 @@ class ExplorerDialogPathSelector {
             if (hasItems)
                 InsertMenuItem(CurrentLocations, "", unset, unset, unset, unset) ; Separator
 
-            menuText := this.g_pth_Settings.standardEntryPrefix "Open Path in Explorer"
-
-            ; Set menu item and callback to expression that runs 'start' with the path
-            CurrentLocations.Insert(unset, menuText, (iName, iPos, mObj) => Run('"' windowPath '"'), unset)
+            useArkeOpen := this.g_pth_Settings.enableArkeIntegration && ArkeIntegration.IsRunning()
+            menuText := this.g_pth_Settings.standardEntryPrefix (useArkeOpen ? "Open Path in Arke" : "Open Path in Explorer")
+            CurrentLocations.Insert(unset, menuText, (iName, iPos, mObj) => (useArkeOpen ? ArkeIntegration.OpenPath(windowPath, true) : Run('"' windowPath '"')), unset)
             currentMenuNum++ ; We aren't using our InsertMenuItem function because we need a custom callback, so we need to manually increment the number
             ; Set the icon
             CurrentLocations.SetIcon(currentMenuNum "&", A_WinDir . "\system32\shell32.dll", "-16769")
@@ -1959,8 +1990,14 @@ class ExplorerDialogPathSelector {
         useBoldTextActiveCheckTooltipText := "Use a bold font for the active tab in the menu.`nNote: It uses a simulated bold effect using unicode, `n      so it may not look perfect for all characters."
         ExplorerDialogPathSelector.AddTooltipToControl(hTT, useBoldTextActiveCheck.Hwnd, useBoldTextActiveCheckTooltipText)
 
-        ; Option to open current dialog path in Explorer
-        openCurrentPathCheck := settingsGui.AddCheckbox("xm y+5", "Show `"Open Path in Explorer`" Option")
+        ; Enable Arke Integration - Checkbox
+        arkeCheck := settingsGui.AddCheckbox("xm y+5", "Enable Arke Integration")
+        arkeCheck.Value := this.g_pth_Settings.enableArkeIntegration
+        labelArkeCheckTooltipText := "Read open windows, tabs, and split panes from Arke via its built-in WM_COPYDATA Integration API.`nAlso opens the current dialog path in a new Arke tab when Arke is running."
+        ExplorerDialogPathSelector.AddTooltipToControl(hTT, arkeCheck.Hwnd, labelArkeCheckTooltipText)
+
+        ; Option to open current dialog path in Explorer / Arke
+        openCurrentPathCheck := settingsGui.AddCheckbox("xm y+5", "Show `"Open Path in Explorer / Arke`" Option")
         openCurrentPathCheck.Value := this.g_pth_Settings.openCurrentPath
         openCurrentPathCheckTooltipText := "Adds a menu option to open the current dialog's path in a new Explorer window/tab. (Or the default file explorer)"
         ExplorerDialogPathSelector.AddTooltipToControl(hTT, openCurrentPathCheck.Hwnd, openCurrentPathCheckTooltipText)
@@ -2051,13 +2088,14 @@ class ExplorerDialogPathSelector {
             dopusPathEdit.Value := this.DefaultSettings.dopusRTPath
             prefixEdit.Value := this.DefaultSettings.activeTabPrefix
             ;suffixEdit.Value := DefaultSettings.activeTabSuffix
-            useBoldTextActiveCheck := this.DefaultSettings.useBoldTextActive
-            openCurrentPathCheck := this.DefaultSettings.openCurrentPath
+            useBoldTextActiveCheck.Value := this.DefaultSettings.useBoldTextActive
+            openCurrentPathCheck.Value := this.DefaultSettings.openCurrentPath
             standardPrefixEdit.Value := this.DefaultSettings.standardEntryPrefix
             debugCheck.Value := this.DefaultSettings.enableExplorerDialogMenuDebug
             HotIfPreDetectCheck.Value := this.DefaultSettings.useHotIfPreDetection
             clipboardCheck.Value := this.DefaultSettings.alwaysShowClipboardmenuItem
             groupByWindowCheck.Value := this.DefaultSettings.groupPathsByWindow
+            arkeCheck.Value := this.DefaultSettings.enableArkeIntegration
             UIAccessCheck.Value := this.DefaultSettings.enableUIAccess
             ; Favorites paths are updated in the favorites GUI
         }
@@ -2075,6 +2113,7 @@ class ExplorerDialogPathSelector {
             this.g_pth_Settings.enableExplorerDialogMenuDebug := debugCheck.Value
             this.g_pth_Settings.alwaysShowClipboardmenuItem := clipboardCheck.Value
             this.g_pth_Settings.groupPathsByWindow := groupByWindowCheck.Value
+            this.g_pth_Settings.enableArkeIntegration := arkeCheck.Value
             this.g_pth_Settings.enableUIAccess := UIAccessCheck.Value
             ; Favorites paths are updated in the favorites GUI
 
