@@ -30,20 +30,26 @@ Get-FileHash .\ExplorerDialogPathSelector.exe -Algorithm SHA256
 
 ```text
 .
-├── .github/workflows/
-│   └── build-exe.yml                   # Automated Windows x64 AHK v2 EXE build & release workflow
+├── .github/
+│   └── workflows/
+│       └── build-exe.yml                     # Automated Windows x64 AHK v2 EXE build & release workflow
+├── Assets/
+│   └── Build Tools/
+│       └── Explorer Dialog Path Selector/
+│           └── Resources/
+│               └── Explorer Dialog Path Selector Icon.ico
 ├── Lib/
-│   ├── ArkeIntegration.ahk             # Arke Integration API v1 client + RFC 8259 JSON parser
-│   └── RemoteTreeView.ahk              # Required dependency for legacy folder dialogs
+│   ├── ArkeIntegration.ahk                   # Arke Integration API v1 client + RFC 8259 JSON parser
+│   └── RemoteTreeView.ahk                    # Required dependency for legacy folder dialogs
 ├── Scripts/
-│   ├── ExplorerDialogPathSelector.ahk  # Main AHK v2 script (patched with Arke integration)
-│   ├── apply_arke_patch.py             # Idempotent patcher for re-applying Arke hooks after upstream syncs
-│   └── build-exe.ps1                   # One-command Windows x64 AHK v2 EXE build script
-├── Assets/Build Tools/Explorer Dialog Path Selector/Resources/
-│   └── Explorer Dialog Path Selector Icon.ico
+│   ├── ExplorerDialogPathSelector.ahk        # Main AHK v2 script (patched with Arke integration)
+│   ├── apply_arke_patch.py                   # Idempotent patcher for re-applying Arke hooks after upstream syncs
+│   └── build-exe.ps1                         # One-command Windows x64 AHK v2 EXE build script
 ├── docs/
-│   └── ARKE_INTEGRATION.md             # Technical protocol, CI build, & troubleshooting notes
-└── LICENSE                             # MIT License (upstream ThioJoe)
+│   └── ARKE_INTEGRATION.md                   # Technical protocol, CI build, & troubleshooting notes
+├── .gitignore
+├── LICENSE                                   # MIT License (upstream ThioJoe)
+└── README.md
 ```
 
 ## Running from Source or Building Locally
