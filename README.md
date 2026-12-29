@@ -56,7 +56,9 @@ Get-FileHash .\ExplorerDialogPathSelector.exe -Algorithm SHA256
 
 ### Run Directly with AutoHotkey v2
 
-Install AutoHotkey v2 and double-click `Scripts\ExplorerDialogPathSelector.ahk`.
+1. Install [AutoHotkey v2](https://www.autohotkey.com/).
+2. Clone or download the full repository so `Lib\` sits alongside `Scripts\` — `Scripts\ExplorerDialogPathSelector.ahk` `#Include`s both `..\Lib\ArkeIntegration.ahk` and `..\Lib\RemoteTreeView.ahk` and will not run as a standalone file.
+3. Double-click `Scripts\ExplorerDialogPathSelector.ahk`.
 
 ### Build the Windows x64 `.exe` Locally
 
@@ -66,7 +68,7 @@ Requires Windows 10/11 (AutoHotkey v2 and `Ahk2Exe` are auto-detected or downloa
 powershell -ExecutionPolicy Bypass -File Scripts\build-exe.ps1
 ```
 
-Output: `dist\ExplorerDialogPathSelector.exe`.
+Output: `dist\ExplorerDialogPathSelector.exe` (bundles both `Lib\*.ahk` dependencies).
 
 ### Automated Cloud Builds & Releases
 
