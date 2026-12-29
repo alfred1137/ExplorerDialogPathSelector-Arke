@@ -1,18 +1,9 @@
-# Copy or move this file to .github/workflows/build-exe.yml in your fork to automatically
-# build ExplorerDialogPathSelector.exe (Windows x64) and publish a GitHub Release with SHA-256 checksum.
 name: Build and Release ExplorerDialogPathSelector (Arke + AHK v2 EXE)
 
 on:
   push:
     branches: [ main ]
     tags: [ 'v*' ]
-    paths:
-      - 'Scripts/ExplorerDialogPathSelector.ahk'
-      - 'Scripts/apply_arke_patch.py'
-      - 'Scripts/build-exe.ps1'
-      - 'Lib/ArkeIntegration.ahk'
-      - 'Lib/RemoteTreeView.ahk'
-      - '.github/workflows/build-exe.yml'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -81,14 +72,14 @@ jobs:
             $tag = "v1.8.1-arke"
           }
 
-          $notes = @"
-Explorer Dialog Path Selector (v1.8.1.0) with native Arke Integration API v1 support.
-
-### Highlights
-- Reads open Arke windows, tabs, and split panes (including Arke 0.15+ ``beside`` tabs) via ``WM_COPYDATA`` (``0x454B5241``) with ``selection: false``.
-- Opens the current dialog folder in a new Arke tab (with tray-only ``arke.exe`` fallback).
-- Compiled as Windows x64 AutoHotkey v2 executable with ``UIAccess=0`` so unsigned builds launch without Windows blocking them.
-"@
+          $notes = @(
+            'Explorer Dialog Path Selector (v1.8.1.0) with native Arke Integration API v1 support.'
+            ''
+            '### Highlights'
+            '- Reads open Arke windows, tabs, and split panes (including Arke 0.15+ `beside` tabs) via `WM_COPYDATA` (`0x454B5241`) with `selection: false`.'
+            '- Opens the current dialog folder in a new Arke tab (with tray-only `arke.exe` fallback).'
+            '- Compiled as Windows x64 AutoHotkey v2 executable with `UIAccess=0` so unsigned builds launch without Windows blocking them.'
+          ) -join "`n"
 
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) {
