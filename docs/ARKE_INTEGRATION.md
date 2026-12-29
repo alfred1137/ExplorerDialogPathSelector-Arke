@@ -1,6 +1,6 @@
-# Arke Integration Technical Notes
+# Arke Integration & Build Technical Notes
 
-This document describes how `Lib/ArkeIntegration.ahk` and `Scripts/apply_arke_patch.py` integrate **Explorer Dialog Path Selector (EDPS)** with **[Arke](https://github.com/Koimsurai/Arke)**'s Integration API v1.
+This document describes how `Lib/ArkeIntegration.ahk`, `Scripts/apply_arke_patch.py`, and `.github/workflows/build-exe.yml` integrate **Explorer Dialog Path Selector (EDPS)** with **[Arke](https://github.com/Koimsurai/Arke)** and build Windows x64 executables.
 
 ## Protocol Overview
 
@@ -34,5 +34,15 @@ Arke exposes a synchronous, local-only JSON API over Win32 `WM_COPYDATA` on wind
 
 - **UIAccess / UIPI**: When EDPS runs with UIAccess enabled, Windows UIPI blocks `WM_COPYDATA` replies from normal-integrity Arke windows unless permitted. `ArkeIntegration.Ask()` calls `ChangeWindowMessageFilterEx(A_ScriptHwnd, 0x4A, MSGFLT_ALLOW=1, 0)` once before sending.
 - **Multi-Window Resilience**: `ArkeIntegration.AskAny()` iterates `WinGetList("ahk_class ArkeWindow")` in Z-order and returns the first valid reply, avoiding failures if the topmost window is closing or unresponsive.
-- **Unsigned Compiled `.exe` Manifest**: `apply_arke_patch.py` sets `;@Ahk2Exe-UpdateManifest 0, %U_ProgramName%, %U_ProgramVersion%, 0`. Windows refuses to run an unsigned `.exe` compiled with `UIAccess=1`. Only change the final argument back to `1` if you sign the compiled `.exe` with a trusted certificate and place it in a trusted folder (e.g., `C:\Program Files\...`).
+- **Unsigned Compiled `.exe` Manifest**: `Scripts/ExplorerDialogPathSelector.ahk` uses `;@Ahk2Exe-UpdateManifest 0, %U_ProgramName%, %U_ProgramVersion%, 0`. Windows refuses to run an unsigned `.exe` compiled with `UIAccess=1`. Only change the final argument back to `1` if you sign the compiled `.exe` with a trusted certificate and place it in a trusted folder (e.g., `C:\Program Files\...`).
 - **Administrator Elevation**: Per Windows UIPI rules, if Arke itself is run as Administrator, a non-elevated EDPS process cannot send `WM_COPYDATA` to it. Keep Arke running at standard user integrity (its default).
+
+## Windows EXE Build & CI Architecture
+
+- **`Scripts/build-exe.ps1`**:
+  - Runs `Scripts/apply_arke_patch.py` idempotently.
+  - Auto-detects local AutoHotkey v2 (`AutoHotkey64.exe`) and `Ahk2Exe.exe`, or downloads them from GitHub Releases with pinned fallback URLs (`AutoHotkey v2.0.35` and `Ahk2Exe 1.1.37.02a2`) to avoid GitHub API rate limits.
+  - Invokes `Ahk2Exe.exe` via `Start-Process ... -Wait -PassThru` with `/silent verbose` because `Ahk2Exe.exe` is a Windows GUI-subsystem binary (invoking it directly with `&` in PowerShell returns immediately before compilation completes).
+- **`.github/workflows/build-exe.yml`**:
+  - Runs on `windows-latest` using Node 24 actions (`actions/checkout@v6`, `actions/upload-artifact@v7`).
+  - Generates `dist/ExplorerDialogPathSelector.exe.sha256`, uploads both files as workflow artifacts, and creates or updates the GitHub Release via `gh release`.
