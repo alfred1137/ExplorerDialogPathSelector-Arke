@@ -77,7 +77,7 @@ text = replace_once(
 # 5. Route "Open Path in Explorer" to Arke when Arke is running
 old_open_pattern = re.compile(
     r'menuText := this\.g_pth_Settings\.standardEntryPrefix "Open Path in Explorer"\r?\n'
-    r'(?:[ \t]*;[^\r\n]*\r?\n)*'
+    r'(?:[ \t]*(?:;[^\r\n]*)?\r?\n)*'
     r'[ \t]*CurrentLocations\.Insert\(unset, menuText, \(iName, iPos, mObj\) => Run\(\'"\' windowPath \'"\'\), unset\)'
 )
 new_open_block = (
