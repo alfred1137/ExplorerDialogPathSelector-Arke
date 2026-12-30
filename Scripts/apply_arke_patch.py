@@ -146,7 +146,7 @@ text = replace_once(
     '        labelGroupByWindowCheckTooltipText := "If disabled, paths from Windows Explorer will all be listed together without grouping by window.`nIdeal for Windows 10 which does not have tabs."',
     '        groupByWindowCheck := settingsGui.AddCheckbox("xm y+5", "Group Open Paths By Window")\n'
     '        groupByWindowCheck.Value := this.g_pth_Settings.groupPathsByWindow\n'
-    '        labelGroupByWindowCheckTooltipText := "If disabled, paths from Arke, Windows Explorer, and Directory Opus will all be listed together without window headers."',
+    '        labelGroupByWindowCheckTooltipText := "If disabled, paths from Arke and Windows Explorer will all be listed together without window headers."',
     "Group Open Paths By Window label and tooltip",
 )
 

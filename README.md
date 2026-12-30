@@ -8,7 +8,7 @@ Press your hotkey (default: **Middle Mouse Button**) inside any Windows Open or 
 
 Grab the pre-compiled Windows x64 executable (`ExplorerDialogPathSelector.exe`) and its SHA-256 checksum from the latest release:
 
-- **[Latest Release (`v1.8.1-arke-r1` — v1.8.1.1, based on upstream v1.8.1.0)](https://github.com/alfred1137/ExplorerDialogPathSelector-Arke/releases/tag/v1.8.1-arke-r1)**
+- **[Latest Release](https://github.com/alfred1137/ExplorerDialogPathSelector-Arke/releases/latest)**
 
 Verify the checksum in PowerShell before running:
 

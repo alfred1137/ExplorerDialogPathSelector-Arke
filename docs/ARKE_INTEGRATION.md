@@ -44,5 +44,5 @@ Arke exposes a synchronous, local-only JSON API over Win32 `WM_COPYDATA` on wind
   - Auto-detects local AutoHotkey v2 (`AutoHotkey64.exe`) and `Ahk2Exe.exe`, or downloads them from GitHub Releases with pinned fallback URLs (`AutoHotkey v2.0.35` and `Ahk2Exe 1.1.37.02a2`) to avoid GitHub API rate limits.
   - Invokes `Ahk2Exe.exe` via `Start-Process ... -Wait -PassThru` with `/silent verbose` because `Ahk2Exe.exe` is a Windows GUI-subsystem binary (invoking it directly with `&` in PowerShell returns immediately before compilation completes).
 - **`.github/workflows/build-exe.yml`**:
-  - Runs on `windows-latest` using Node 24 actions (`actions/checkout@v6`, `actions/upload-artifact@v7`).
+  - Runs on `windows-latest` (`actions/checkout@v4`, `actions/upload-artifact@v4`).
   - Generates `dist/ExplorerDialogPathSelector.exe.sha256`, uploads both files as workflow artifacts, and creates or updates the GitHub Release via `gh release`.
