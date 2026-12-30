@@ -1,5 +1,6 @@
-; This script lets you press a key (default middle mouse) within an Explorer Save/Open dialog window, and it will show a list of paths from any currently open Directory Opus and/or Windows Explorer windows.
-; Source Repo: https://github.com/ThioJoe/AHK-Scripts
+; This script lets you press a key (default middle mouse) within an Explorer Save/Open dialog window, and it will show a list of paths from any currently open Arke, Directory Opus, and/or Windows Explorer windows.
+; Fork Repo (Arke Edition): https://github.com/alfred1137/ExplorerDialogPathSelector-Arke
+; Upstream Original (ThioJoe): https://github.com/ThioJoe/ThioJoe-AHK-Scripts | Arke (Koimsurai): https://github.com/Koimsurai/Arke
 ; Parts of the logic from this script: https://gist.github.com/akaleeroy/f23bd4dd2ddae63ece2582ede842b028#file-currently-opened-folders-md
 
 ; HOW TO SET UP:
@@ -25,10 +26,10 @@ SetWorkingDir(A_ScriptDir)
 
 ; Set global variables about the program and compiler directives. These use regex to extract data from the lines above them (A_PriorLine)
 ; Keep the line pairs together!
-global g_pathSelector_version := "1.8.1.0"
+global g_pathSelector_version := "1.8.1.1"
 ;@Ahk2Exe-Let ProgramVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 
-global g_pathSelector_programName := "Explorer Dialog Path Selector"
+global g_pathSelector_programName := "Explorer Dialog Path Selector (Arke Edition)"
 ;@Ahk2Exe-Let ProgramName=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 
 ; Compiler Options for exe manifest - Arguments: RequireAdmin, Name, Version, UIAccess
@@ -41,8 +42,8 @@ global g_pathSelector_programName := "Explorer Dialog Path Selector"
 ;@Ahk2Exe-SetVersion %U_ProgramVersion%
 ;@Ahk2Exe-SetProductName %U_ProgramName%
 ;@Ahk2Exe-SetName %U_ProgramName%
-;@Ahk2Exe-SetCopyright ThioJoe
-;@Ahk2Exe-SetDescription Explorer Dialog Path Selector
+;@Ahk2Exe-SetCopyright Original by ThioJoe (MIT); Arke fork contributors
+;@Ahk2Exe-SetDescription Explorer Dialog Path Selector with Arke integration (fork of ThioJoe's EDPS)
 
 ; This line shouldn't have an actual effect (Only applies to hotkeys defined with double colon), we only need it because if using the HotIf function inside, it needs to match a HotIf string
 ; HotIf block is also ended at the end of this script file to be sure it doesn't affect other hotkeys outside this script
@@ -1089,8 +1090,8 @@ class ExplorerDialogPathSelector {
         if !(windowClass ~= this.windowClassesPattern) {
             if (debugMode) {
                 tooltipText := "Window class does not match expected. Detected: " windowClass
-                if (windowClass = "CabinetWClass") {
-                    tooltipText .= "`n`nIs this a regular Windows Explorer window? This tool is only meant for 'Save As' and 'Open' type windows."
+                if (windowClass = "CabinetWClass" || windowClass = "ArkeWindow") {
+                    tooltipText .= "`n`nIs this a regular file manager window (Arke / Windows Explorer)? This tool is only meant for 'Save As' and 'Open' dialog windows."
                 }
                 ToolTip(tooltipText)
                 Sleep(4000)
@@ -1979,9 +1980,9 @@ class ExplorerDialogPathSelector {
         ExplorerDialogPathSelector.AddTooltipToControl(hTT, clipboardCheck.Hwnd, labelClipboardCheckTooltipText)
 
         ; Group Paths By Window - Checkbox
-        groupByWindowCheck := settingsGui.AddCheckbox("xm y+5", "Group Explorer Paths By Window")
+        groupByWindowCheck := settingsGui.AddCheckbox("xm y+5", "Group Open Paths By Window")
         groupByWindowCheck.Value := this.g_pth_Settings.groupPathsByWindow
-        labelGroupByWindowCheckTooltipText := "If disabled, paths from Windows Explorer will all be listed together without grouping by window.`nIdeal for Windows 10 which does not have tabs."
+        labelGroupByWindowCheckTooltipText := "If disabled, paths from Arke and Windows Explorer will all be listed together without window headers."
         ExplorerDialogPathSelector.AddTooltipToControl(hTT, groupByWindowCheck.Hwnd, labelGroupByWindowCheckTooltipText)
 
         ; Use bold font for active tab - Checkbox
@@ -1999,7 +2000,7 @@ class ExplorerDialogPathSelector {
         ; Option to open current dialog path in Explorer / Arke
         openCurrentPathCheck := settingsGui.AddCheckbox("xm y+5", "Show `"Open Path in Explorer / Arke`" Option")
         openCurrentPathCheck.Value := this.g_pth_Settings.openCurrentPath
-        openCurrentPathCheckTooltipText := "Adds a menu option to open the current dialog's path in a new Explorer window/tab. (Or the default file explorer)"
+        openCurrentPathCheckTooltipText := "Adds a menu option to open the current dialog's path in a new Arke tab (when Arke is running) or the default file explorer."
         ExplorerDialogPathSelector.AddTooltipToControl(hTT, openCurrentPathCheck.Hwnd, openCurrentPathCheckTooltipText)
 
         ; Enable UI Access - Checkbox
@@ -2018,9 +2019,8 @@ class ExplorerDialogPathSelector {
 
             if A_IsCompiled {
                 labelUIAccessCheckTooltipText := "UI Access allows the script to work on dialogs run by elevated processes, without having to run as Admin itself."
-                labelUIAccessCheckTooltipText .= "`nHowever this setting does not apply for the compiled Exe version of the script."
-                labelUIAccessCheckTooltipText .= "`n`nInstead, you must put the exe in a `"trusted`" Windows location such as the `"C:\Program Files\...`" directory."
-                labelUIAccessCheckTooltipText .= "`nYou do NOT need to run the exe as Admin for this to work."
+                labelUIAccessCheckTooltipText .= "`nHowever this unsigned compiled build does not enable UI Access (UIAccess=0)."
+                labelUIAccessCheckTooltipText .= "`n`nTo interact with elevated (Admin) dialogs, run Scripts\ExplorerDialogPathSelector.ahk from source with AutoHotkey v2 UI Access enabled, or self-sign the executable with UIAccess=1."
             } else {
                 labelUIAccessCheckTooltipText := "This script appears to be running as being included by another script. You should enable UI Access via the parent script instead."
             }
@@ -2879,7 +2879,7 @@ class ExplorerDialogPathSelector {
     ;@region Help Main
     ShowPathSelectorHelpWindow(*) {
         ; Added MinSize to prevent window from becoming too small
-        helpGui := Gui("+Resize +MinSize400x400", g_pathSelector_programName " - Help & Tips")
+        helpGui := Gui("+Resize +MinSize460x500", g_pathSelector_programName " - Help & Tips")
         helpGui.SetFont("s10", "Segoe UI")
         helpGui.OnEvent("Size", GuiResize)
 
@@ -2910,8 +2910,7 @@ class ExplorerDialogPathSelector {
 
         ; Display info about UI Access depending on the mode the script is running in
         if A_IsCompiled {
-            elevatedTipText := "• To make this program work with dialogs launched by elevated processes without having to run it as admin, place the executable in a trusted location such as `"C:\Program Files\...`""
-            elevatedTipText .= "  (You do NOT need to run this exe itself as Admin for this to work.)"
+            elevatedTipText := "• This unsigned compiled build does not enable UI Access. To interact with dialogs from elevated (Admin) apps, run Scripts\ExplorerDialogPathSelector.ahk from source with AutoHotkey v2 UI Access enabled, or self-sign the executable with UIAccess=1."
         } else if !this.ThisScriptRunningStandalone() {
             elevatedTipText := "• To make this work with dialogs launched by elevated processes, enable UI Access via the parent script."
             elevatedTipText .= 'See this documentation page for more info:`n <a href="https://www.autohotkey.com/docs/v1/FAQ.htm#uac">https://www.autohotkey.com/docs/v1/FAQ.htm#uac</a>'
@@ -2928,10 +2927,17 @@ class ExplorerDialogPathSelector {
             . "      My Favorite Path::C:\Whatever\Path"
             )
 
-        ; Display clickable link to source repo
-        projectPageText := 'Check for updates on the project page: `n <a href="https://github.com/ThioJoe/ThioJoe-AHK-Scripts">https://github.com/ThioJoe/ThioJoe-AHK-Scripts</a>'
-        labelProjectPage := helpGui.AddLink("xm y+0 w300", projectPageText)
+        labelArkeTip := helpGui.AddText("xm y+5 w300",
+            "• Arke integration reads open tabs and split panes via Arke's built-in Integration API while Arke is running. You can toggle it in Settings."
+            )
+
+        ; Display clickable links to fork releases and upstream credits
+        projectPageText := 'Fork releases & updates:`n <a href="https://github.com/alfred1137/ExplorerDialogPathSelector-Arke">https://github.com/alfred1137/ExplorerDialogPathSelector-Arke</a>'
+        labelProjectPage := helpGui.AddLink("xm y+10 w300", projectPageText)
         labelProjectPage.SetFont("s10 bold")
+
+        creditsPageText := 'Credits: Original script by <a href="https://github.com/ThioJoe/ThioJoe-AHK-Scripts">ThioJoe</a> • Arke by <a href="https://github.com/Koimsurai/Arke">Koimsurai</a>'
+        labelCreditsPage := helpGui.AddLink("xm y+5 w300", creditsPageText)
 
 
         ; ------------------------------------------------------------------------
@@ -2939,7 +2945,7 @@ class ExplorerDialogPathSelector {
         closeButton.OnEvent("Click", (*) => helpGui.Destroy())
 
         ; Show with specific initial size
-        helpGui.Show("w500 h360")
+        helpGui.Show("w520 h500")
 
         GuiResize(thisGui, minMax, width, height) {
             if minMax = -1  ; The window has been minimized
@@ -3268,7 +3274,16 @@ class ExplorerDialogPathSelector {
     }
 
     static ShowPathSelectorAboutWindow(*) {
-        MsgBox(g_pathSelector_programName "`nVersion: " g_pathSelector_version "`n`nAuthor: ThioJoe`n`nProject Repository: https://github.com/ThioJoe/AHK-Scripts", "About", "Iconi")
+        aboutText := g_pathSelector_programName
+            . "`nVersion: v" g_pathSelector_version " (based on upstream v1.8.1.0)"
+            . "`n`nCredits:"
+            . "`n• Original Explorer Dialog Path Selector by ThioJoe (MIT)"
+            . "`n  https://github.com/ThioJoe/ThioJoe-AHK-Scripts"
+            . "`n• Arke File Manager & Integration API by Koimsurai"
+            . "`n  https://github.com/Koimsurai/Arke"
+            . "`n`nFork & Releases:"
+            . "`nhttps://github.com/alfred1137/ExplorerDialogPathSelector-Arke"
+        MsgBox(aboutText, "About", "Iconi")
     }
 
     ;@region System Tray
