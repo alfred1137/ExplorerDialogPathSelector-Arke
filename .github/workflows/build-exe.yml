@@ -9,7 +9,7 @@ on:
       release_tag:
         description: 'Release tag name (e.g. v1.8.1-arke)'
         required: false
-        default: 'v1.8.1-arke'
+        default: 'v1.8.1-arke-r1'
 
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Apply Arke integration patch to ExplorerDialogPathSelector.ahk
         shell: pwsh
@@ -50,7 +50,7 @@ jobs:
           Get-Content "dist\ExplorerDialogPathSelector.exe.sha256"
 
       - name: Upload compiled Windows EXE artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ExplorerDialogPathSelector-Arke-Windows-x64
           path: |
@@ -59,6 +59,7 @@ jobs:
           if-no-files-found: error
 
       - name: Create or update GitHub Release
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,11 +70,14 @@ jobs:
           } elseif ("${{ inputs.release_tag }}" -ne "") {
             $tag = "${{ inputs.release_tag }}"
           } else {
-            $tag = "v1.8.1-arke"
+            $tag = "v1.8.1-arke-r1"
           }
 
+          $scriptContent = Get-Content "Scripts\ExplorerDialogPathSelector.ahk" -Raw
+          $ver = if ($scriptContent -match 'g_pathSelector_version\s*:=\s*"([^"]+)"') { $Matches[1] } else { "unknown" }
+
           $notes = @(
-            'Explorer Dialog Path Selector (v1.8.1.0) with native Arke Integration API v1 support.'
+            "Explorer Dialog Path Selector — Arke Edition (v$ver, based on upstream v1.8.1.0)."
             ''
             '### Highlights'
             '- Reads open Arke windows, tabs, and split panes (including Arke 0.15+ `beside` tabs) via `WM_COPYDATA` (`0x454B5241`) with `selection: false`.'
