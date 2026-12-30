@@ -1,4 +1,4 @@
-"""Idempotent patcher that integrates Lib/ArkeIntegration.ahk into Scripts/ExplorerDialogPathSelector.ahk."""
+"""Idempotent patcher that integrates Lib/ArkeIntegration.ahk and Arke Edition branding/UI updates into Scripts/ExplorerDialogPathSelector.ahk."""
 from pathlib import Path
 import re
 
@@ -27,7 +27,45 @@ text = text.replace(
     ";@Ahk2Exe-UpdateManifest 0, %U_ProgramName%, %U_ProgramVersion%, 0",
 )
 
-# 3. Add enableArkeIntegration setting to Settings class
+# 3. Update script header comments with Arke Edition scope and upstream credits
+text = replace_once(
+    text,
+    "; This script lets you press a key (default middle mouse) within an Explorer Save/Open dialog window, and it will show a list of paths from any currently open Directory Opus and/or Windows Explorer windows.\n"
+    "; Source Repo: https://github.com/ThioJoe/AHK-Scripts",
+    "; This script lets you press a key (default middle mouse) within an Explorer Save/Open dialog window, and it will show a list of paths from any currently open Arke, Directory Opus, and/or Windows Explorer windows.\n"
+    "; Fork Repo (Arke Edition): https://github.com/alfred1137/ExplorerDialogPathSelector-Arke\n"
+    "; Upstream Original (ThioJoe): https://github.com/ThioJoe/ThioJoe-AHK-Scripts | Arke (Koimsurai): https://github.com/Koimsurai/Arke",
+    "header comments and credits",
+)
+
+# 4. Bump version (4-part numeric for Windows PE FileVersion / manifest) and program name
+# Keep each variable line immediately above its ;@Ahk2Exe-Let directive (A_PriorLine regex).
+text = replace_once(
+    text,
+    'global g_pathSelector_version := "1.8.1.0"',
+    'global g_pathSelector_version := "1.8.1.1"',
+    "version bump to 1.8.1.1",
+)
+text = replace_once(
+    text,
+    'global g_pathSelector_programName := "Explorer Dialog Path Selector"',
+    'global g_pathSelector_programName := "Explorer Dialog Path Selector (Arke Edition)"',
+    "programName update",
+)
+text = replace_once(
+    text,
+    ";@Ahk2Exe-SetCopyright ThioJoe",
+    ";@Ahk2Exe-SetCopyright Original by ThioJoe (MIT); Arke fork contributors",
+    "SetCopyright metadata",
+)
+text = replace_once(
+    text,
+    ";@Ahk2Exe-SetDescription Explorer Dialog Path Selector",
+    ";@Ahk2Exe-SetDescription Explorer Dialog Path Selector with Arke integration (fork of ThioJoe's EDPS)",
+    "SetDescription metadata",
+)
+
+# 5. Add enableArkeIntegration setting to Settings class
 text = replace_once(
     text,
     '        ; Path to dopusrt.exe',
@@ -35,7 +73,17 @@ text = replace_once(
     "enableArkeIntegration setting",
 )
 
-# 4. Insert Arke paths into DisplayDialogPathMenu right before GetAllExplorerPaths()
+# 6. Update debug tooltip condition and wording to cover ArkeWindow and CabinetWClass
+text = replace_once(
+    text,
+    'if (windowClass = "CabinetWClass") {\n'
+    '                    tooltipText .= "`n`nIs this a regular Windows Explorer window? This tool is only meant for \'Save As\' and \'Open\' type windows."',
+    'if (windowClass = "CabinetWClass" || windowClass = "ArkeWindow") {\n'
+    '                    tooltipText .= "`n`nIs this a regular file manager window (Arke / Windows Explorer)? This tool is only meant for \'Save As\' and \'Open\' dialog windows."',
+    "debug tooltip condition and wording",
+)
+
+# 7. Insert Arke paths into DisplayDialogPathMenu right before GetAllExplorerPaths()
 arke_menu_block = '''        ; Add Arke paths if Arke integration is enabled and any Arke windows are open
         if (this.g_pth_Settings.enableArkeIntegration) {
             arkeWindows := ArkeIntegration.GetPaths()
@@ -74,7 +122,7 @@ text = replace_once(
     "Arke menu items",
 )
 
-# 5. Route "Open Path in Explorer" to Arke when Arke is running
+# 8. Route "Open Path in Explorer" to Arke when Arke is running
 old_open_pattern = re.compile(
     r'menuText := this\.g_pth_Settings\.standardEntryPrefix "Open Path in Explorer"\r?\n'
     r'(?:[ \t]*(?:;[^\r\n]*)?\r?\n)*'
@@ -90,7 +138,19 @@ if "useArkeOpen :=" not in text:
     if count != 1:
         raise RuntimeError("Anchor not found for step: Open Path in Arke")
 
-# 6. Add Enable Arke Integration checkbox in Settings GUI
+# 9. Update "Group Paths By Window" label and tooltip
+text = replace_once(
+    text,
+    '        groupByWindowCheck := settingsGui.AddCheckbox("xm y+5", "Group Explorer Paths By Window")\n'
+    '        groupByWindowCheck.Value := this.g_pth_Settings.groupPathsByWindow\n'
+    '        labelGroupByWindowCheckTooltipText := "If disabled, paths from Windows Explorer will all be listed together without grouping by window.`nIdeal for Windows 10 which does not have tabs."',
+    '        groupByWindowCheck := settingsGui.AddCheckbox("xm y+5", "Group Open Paths By Window")\n'
+    '        groupByWindowCheck.Value := this.g_pth_Settings.groupPathsByWindow\n'
+    '        labelGroupByWindowCheckTooltipText := "If disabled, paths from Arke and Windows Explorer will all be listed together without window headers."',
+    "Group Open Paths By Window label and tooltip",
+)
+
+# 10. Add Enable Arke Integration checkbox in Settings GUI
 text = replace_once(
     text,
     '        ; Option to open current dialog path in Explorer\n        openCurrentPathCheck := settingsGui.AddCheckbox("xm y+5", "Show `"Open Path in Explorer`" Option")',
@@ -104,7 +164,32 @@ text = replace_once(
     "Settings GUI Arke checkbox",
 )
 
-# 7. Fix ResetSettings (.Value bug + add arkeCheck)
+# 11. Update openCurrentPathCheckTooltipText
+text = replace_once(
+    text,
+    'openCurrentPathCheckTooltipText := "Adds a menu option to open the current dialog\'s path in a new Explorer window/tab. (Or the default file explorer)"',
+    'openCurrentPathCheckTooltipText := "Adds a menu option to open the current dialog\'s path in a new Arke tab (when Arke is running) or the default file explorer."',
+    "openCurrentPathCheckTooltipText wording",
+)
+
+# 12. Update compiled UI Access tooltip in Settings GUI
+text = replace_once(
+    text,
+    '            if A_IsCompiled {\n'
+    '                labelUIAccessCheckTooltipText := "UI Access allows the script to work on dialogs run by elevated processes, without having to run as Admin itself."\n'
+    '                labelUIAccessCheckTooltipText .= "`nHowever this setting does not apply for the compiled Exe version of the script."\n'
+    '                labelUIAccessCheckTooltipText .= "`n`nInstead, you must put the exe in a `"trusted`" Windows location such as the `"C:\\Program Files\\...`" directory."\n'
+    '                labelUIAccessCheckTooltipText .= "`nYou do NOT need to run the exe as Admin for this to work."\n'
+    '            }',
+    '            if A_IsCompiled {\n'
+    '                labelUIAccessCheckTooltipText := "UI Access allows the script to work on dialogs run by elevated processes, without having to run as Admin itself."\n'
+    '                labelUIAccessCheckTooltipText .= "`nHowever this unsigned compiled build does not enable UI Access (UIAccess=0)."\n'
+    '                labelUIAccessCheckTooltipText .= "`n`nTo interact with elevated (Admin) dialogs, run Scripts\\ExplorerDialogPathSelector.ahk from source with AutoHotkey v2 UI Access enabled, or self-sign the executable with UIAccess=1."\n'
+    '            }',
+    "Settings GUI compiled UIAccess tooltip",
+)
+
+# 13. Fix ResetSettings (.Value bug + add arkeCheck)
 text = replace_once(
     text,
     '            useBoldTextActiveCheck := this.DefaultSettings.useBoldTextActive\n            openCurrentPathCheck := this.DefaultSettings.openCurrentPath',
@@ -118,13 +203,77 @@ text = replace_once(
     "ResetSettings arkeCheck",
 )
 
-# 8. SaveSettings arkeCheck
+# 14. SaveSettings arkeCheck
 text = replace_once(
     text,
     '            this.g_pth_Settings.groupPathsByWindow := groupByWindowCheck.Value\n            this.g_pth_Settings.enableUIAccess := UIAccessCheck.Value',
     '            this.g_pth_Settings.groupPathsByWindow := groupByWindowCheck.Value\n            this.g_pth_Settings.enableArkeIntegration := arkeCheck.Value\n            this.g_pth_Settings.enableUIAccess := UIAccessCheck.Value',
     "SaveSettings arkeCheck",
 )
+
+# 15. Update Help & Tips window size, unsigned UIAccess tip, Arke tip, and links
+text = replace_once(
+    text,
+    'helpGui := Gui("+Resize +MinSize400x400", g_pathSelector_programName " - Help & Tips")',
+    'helpGui := Gui("+Resize +MinSize460x500", g_pathSelector_programName " - Help & Tips")',
+    "Help GUI min size",
+)
+text = replace_once(
+    text,
+    '        if A_IsCompiled {\n'
+    '            elevatedTipText := "• To make this program work with dialogs launched by elevated processes without having to run it as admin, place the executable in a trusted location such as `"C:\\Program Files\\...`""\n'
+    '            elevatedTipText .= "  (You do NOT need to run this exe itself as Admin for this to work.)"\n'
+    '        }',
+    '        if A_IsCompiled {\n'
+    '            elevatedTipText := "• This unsigned compiled build does not enable UI Access. To interact with dialogs from elevated (Admin) apps, run Scripts\\ExplorerDialogPathSelector.ahk from source with AutoHotkey v2 UI Access enabled, or self-sign the executable with UIAccess=1."\n'
+    '        }',
+    "Help GUI compiled UIAccess tip",
+)
+text = replace_once(
+    text,
+    '        ; Display clickable link to source repo\n'
+    '        projectPageText := \'Check for updates on the project page: `n <a href="https://github.com/ThioJoe/ThioJoe-AHK-Scripts">https://github.com/ThioJoe/ThioJoe-AHK-Scripts</a>\'\n'
+    '        labelProjectPage := helpGui.AddLink("xm y+0 w300", projectPageText)\n'
+    '        labelProjectPage.SetFont("s10 bold")',
+    '        labelArkeTip := helpGui.AddText("xm y+5 w300",\n'
+    '            "• Arke integration reads open tabs and split panes via Arke\'s built-in Integration API while Arke is running. You can toggle it in Settings."\n'
+    '            )\n\n'
+    '        ; Display clickable links to fork releases and upstream credits\n'
+    '        projectPageText := \'Fork releases & updates:`n <a href="https://github.com/alfred1137/ExplorerDialogPathSelector-Arke">https://github.com/alfred1137/ExplorerDialogPathSelector-Arke</a>\'\n'
+    '        labelProjectPage := helpGui.AddLink("xm y+10 w300", projectPageText)\n'
+    '        labelProjectPage.SetFont("s10 bold")\n\n'
+    '        creditsPageText := \'Credits: Original script by <a href="https://github.com/ThioJoe/ThioJoe-AHK-Scripts">ThioJoe</a> • Arke by <a href="https://github.com/Koimsurai/Arke">Koimsurai</a>\'\n'
+    '        labelCreditsPage := helpGui.AddLink("xm y+5 w300", creditsPageText)',
+    "Help GUI Arke tip and links",
+)
+text = replace_once(
+    text,
+    'helpGui.Show("w500 h360")',
+    'helpGui.Show("w520 h500")',
+    "Help GUI initial size",
+)
+
+# 16. Update About dialog with Arke Edition version and full credits
+old_about = (
+    '    static ShowPathSelectorAboutWindow(*) {\n'
+    '        MsgBox(g_pathSelector_programName "`nVersion: " g_pathSelector_version "`n`nAuthor: ThioJoe`n`nProject Repository: https://github.com/ThioJoe/AHK-Scripts", "About", "Iconi")\n'
+    '    }'
+)
+new_about = (
+    '    static ShowPathSelectorAboutWindow(*) {\n'
+    '        aboutText := g_pathSelector_programName\n'
+    '            . "`nVersion: v" g_pathSelector_version " (based on upstream v1.8.1.0)"\n'
+    '            . "`n`nCredits:"\n'
+    '            . "`n• Original Explorer Dialog Path Selector by ThioJoe (MIT)"\n'
+    '            . "`n  https://github.com/ThioJoe/ThioJoe-AHK-Scripts"\n'
+    '            . "`n• Arke File Manager & Integration API by Koimsurai"\n'
+    '            . "`n  https://github.com/Koimsurai/Arke"\n'
+    '            . "`n`nFork & Releases:"\n'
+    '            . "`nhttps://github.com/alfred1137/ExplorerDialogPathSelector-Arke"\n'
+    '        MsgBox(aboutText, "About", "Iconi")\n'
+    '    }'
+)
+text = replace_once(text, old_about, new_about, "About dialog credits and repo")
 
 if text != original:
     TARGET.write_text(text, encoding="utf-8")
