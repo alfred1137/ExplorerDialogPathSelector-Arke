@@ -8,7 +8,7 @@ Press your hotkey (default: **Middle Mouse Button**) inside any Windows Open or 
 
 Grab the pre-compiled Windows x64 executable (`ExplorerDialogPathSelector.exe`) and its SHA-256 checksum from the latest release:
 
-- **[Latest Release (`v1.8.1-arke`)](https://github.com/alfred1137/ThioJoe-AHK-Scripts/releases/tag/v1.8.1-arke)**
+- **[Latest Release (`v1.8.1-arke-r1` — v1.8.1.1, based on upstream v1.8.1.0)](https://github.com/alfred1137/ExplorerDialogPathSelector-Arke/releases/tag/v1.8.1-arke-r1)**
 
 Verify the checksum in PowerShell before running:
 
@@ -16,7 +16,7 @@ Verify the checksum in PowerShell before running:
 Get-FileHash .\ExplorerDialogPathSelector.exe -Algorithm SHA256
 ```
 
-> **Note:** The release `.exe` is compiled with `UIAccess=0` so unsigned builds run without Windows blocking them. SmartScreen may prompt on first launch because the binary is not code-signed.
+> **Note:** The release `.exe` is compiled with `UIAccess=0` so unsigned builds run without Windows blocking them. Because UI Access is disabled in this unsigned build, it cannot interact with dialogs launched by elevated (Admin) apps—run `Scripts\ExplorerDialogPathSelector.ahk` from source with AutoHotkey v2 UI Access enabled (or self-sign the `.exe` with `UIAccess=1`) if you need elevated dialog support. SmartScreen may prompt on first launch because the binary is not code-signed.
 
 ## Features Added for Arke
 
@@ -43,7 +43,7 @@ Get-FileHash .\ExplorerDialogPathSelector.exe -Algorithm SHA256
 │   └── RemoteTreeView.ahk                    # Required dependency for legacy folder dialogs
 ├── Scripts/
 │   ├── ExplorerDialogPathSelector.ahk        # Main AHK v2 script (patched with Arke integration)
-│   ├── apply_arke_patch.py                   # Idempotent patcher for re-applying Arke hooks after upstream syncs
+│   ├── apply_arke_patch.py                   # Idempotent patcher for Arke hooks, branding, credits, and UI copy
 │   └── build-exe.ps1                         # One-command Windows x64 AHK v2 EXE build script
 ├── docs/
 │   └── ARKE_INTEGRATION.md                   # Technical protocol, CI build, & troubleshooting notes
@@ -77,5 +77,5 @@ Output: `dist\ExplorerDialogPathSelector.exe` (bundles both `Lib\*.ahk` dependen
 ## Documentation & Credits
 
 - Technical integration & build notes: [`docs/ARKE_INTEGRATION.md`](docs/ARKE_INTEGRATION.md)
-- Upstream script: [ThioJoe/ThioJoe-AHK-Scripts](https://github.com/ThioJoe/ThioJoe-AHK-Scripts) (MIT License)
-- Target file explorer: [Koimsurai/Arke](https://github.com/Koimsurai/Arke) ([Integration API docs](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md))
+- Upstream script: [ThioJoe/ThioJoe-AHK-Scripts](https://github.com/ThioJoe/ThioJoe-AHK-Scripts) by ThioJoe (MIT License)
+- Target file explorer: [Koimsurai/Arke](https://github.com/Koimsurai/Arke) by Koimsurai ([Integration API docs](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md))
